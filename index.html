@@ -256,7 +256,7 @@ function procession(t){
 }
 function frame(ms){
   const t=ms/1000;
-  if(playing){prog+=1/(90*60);if(prog>=1){prog=1;playing=false;$('play').textContent='▶';}syncT();}
+  if(playing){prog+=1/(180*60);if(prog>=1){prog=1;playing=false;$('play').textContent='▶';}syncT();}
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0b1020';ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(s*DPR,0,0,s*DPR,tx*DPR,ty*DPR);
   ctx.imageSmoothingEnabled=s*DPR<1;{const lv=s*DPR>=.75?0:s*DPR>=.375?1:2,x0=-tx/s,y0=-ty/s;drawBase(lv,x0,y0,x0+innerWidth/s,y0+innerHeight/s);if(TC.size>260)for(const [k,im] of TC){if(TC.size<=200)break;TC.delete(k);}}
