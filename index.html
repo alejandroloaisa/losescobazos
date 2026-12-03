@@ -71,7 +71,7 @@ let D=null,W=0,H=0,s=1,tx=0,ty=0,fires=[],mark=false,prog=0,playing=false,fogA=.
 const fm=new Image(),wimg=new Image(),TC=new Map();let LV=[],TS=512;let WK=null,people=[];
 const on={R:true,F:true,L:true};
 const DPR=Math.min(devicePixelRatio||1,2);
-const MIN=()=>Math.min(innerWidth/W,innerHeight/H)*0.98,MAX=8;
+const MIN=()=>Math.min(innerWidth/W,innerHeight/H)*0.98,MAX=4;
 function size(){cv.width=Math.round(innerWidth*DPR);cv.height=Math.round(innerHeight*DPR);}
 function fit(){s=Math.max(MIN(),Math.max(innerWidth/W,innerHeight/H)*.85);tx=(innerWidth-W*s)/2;ty=(innerHeight-H*s)/2;}
 function clamp(){const m=120;tx=Math.min(m,Math.max(innerWidth-W*s-m,tx));ty=Math.min(m+40,Math.max(innerHeight-H*s-m-80,ty));}
@@ -105,6 +105,18 @@ function drawLayer(c,n,lv,x0,y0,x1,y1,dx,dy){const f=2**lv,ts=TS*f,[w,h]=LV[lv];
     for(let cx=Math.max(0,Math.floor(x0/ts));cx<=Math.min(Math.ceil(w/TS)-1,Math.floor(x1/ts));cx++){
       const im=tile(n,lv,cx,cy);if(!im&&lv<LV.length-1){const p=tile(n,lv+1,cx>>1,cy>>1);if(p){const sx=(cx&1)*TS/2,sy=(cy&1)*TS/2;c.drawImage(p,sx,sy,TS/2,TS/2,cx*ts-dx,cy*ts-dy,ts,ts);}continue;}
       if(im)c.drawImage(im,cx*ts-dx,cy*ts-dy,im.naturalWidth*f,im.naturalHeight*f);}}
+function drawBase(lv,x0,y0,x1,y1){ // teselas a píxel entero de pantalla: sin costuras
+  const f=2**lv,ts=TS*f,[w,h]=LV[lv],k=s*DPR;ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  for(let cy=Math.max(0,Math.floor(y0/ts));cy<=Math.min(Math.ceil(h/TS)-1,Math.floor(y1/ts));cy++)
+    for(let cx=Math.max(0,Math.floor(x0/ts));cx<=Math.min(Math.ceil(w/TS)-1,Math.floor(x1/ts));cx++){
+      let im=tile('n',lv,cx,cy),sx=0,sy=0,sw,sh;
+      if(im){sw=im.naturalWidth;sh=im.naturalHeight;}
+      else if(lv<LV.length-1&&(im=tile('n',lv+1,cx>>1,cy>>1))){sx=(cx&1)*TS/2;sy=(cy&1)*TS/2;sw=Math.min(TS/2,im.naturalWidth-sx);sh=Math.min(TS/2,im.naturalHeight-sy);if(sw<=0||sh<=0)continue;}
+      else continue;
+      const pw=(im===tile('n',lv,cx,cy))?sw*f:sw*2*f,ph=(im===tile('n',lv,cx,cy))?sh*f:sh*2*f;
+      const X0=Math.floor((tx+cx*ts*s)*DPR),Y0=Math.floor((ty+cy*ts*s)*DPR),X1=Math.ceil((tx+(cx*ts+pw)*s)*DPR),Y1=Math.ceil((ty+(cy*ts+ph)*s)*DPR);
+      ctx.drawImage(im,sx,sy,sw,sh,X0,Y0,X1-X0,Y1-Y0);}
+  ctx.restore();}
 // ---------- suelo transitable y gente
 let W2=0,H2=0;function buildWalk(){W2=wimg.naturalWidth;H2=wimg.naturalHeight;const c=document.createElement('canvas');c.width=W2;c.height=H2;const g=c.getContext('2d');g.drawImage(wimg,0,0);WK=g.getImageData(0,0,W2,H2).data;}
 const isW=(x,y)=>{x=(x/2)|0;y=(y/2)|0;return x>=0&&y>=0&&x<W2&&y<H2&&WK&&WK[(y*W2+x)*4]>128;};
@@ -210,7 +222,7 @@ function frame(ms){
   if(playing){prog+=1/(90*60);if(prog>=1){prog=1;playing=false;$('play').textContent='▶';}syncT();}
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0b1020';ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(s*DPR,0,0,s*DPR,tx*DPR,ty*DPR);
-  ctx.imageSmoothingEnabled=s*DPR<1;{const lv=s*DPR>=.75?0:s*DPR>=.375?1:2,x0=-tx/s,y0=-ty/s;drawLayer(ctx,'n',lv,x0,y0,x0+innerWidth/s,y0+innerHeight/s,0,0);if(TC.size>260)for(const [k,im] of TC){if(TC.size<=200)break;TC.delete(k);}}
+  ctx.imageSmoothingEnabled=s*DPR<1;{const lv=s*DPR>=.75?0:s*DPR>=.375?1:2,x0=-tx/s,y0=-ty/s;drawBase(lv,x0,y0,x0+innerWidth/s,y0+innerHeight/s);if(TC.size>260)for(const [k,im] of TC){if(TC.size<=200)break;TC.delete(k);}}
   if(on.F){allF().forEach(([x,y,sc],k)=>relight(x,y,(sc>2?230:sc>1.5?175:150*sc)*(.95+.05*Math.sin(t*5.3+k)),sc>2?.65:sc>1.5?.85:.75));}
   if(on.R)procession(t);
   if(on.R&&prog>0&&prog<1){const [bx,by]=at(prog*(RL-1)+3);banner(bx,by,t,0);}
@@ -248,7 +260,7 @@ $('bF').onclick=()=>{on.F=!on.F;$('bF').classList.toggle('on',on.F);};
 $('bZ').onclick=fit;
 const DEF=[];
 let FIX=[[2874,2570,1.6],[2868,2612,1.0],[2857,2556,.9],[3578,2684,4.2],[2465,2055,1.4],[2484,2351,1.4],[3830,2485,1.4]];   // plaza del Ayuntamiento (3), Sopetrán, plazoleta de San Agustín
-const allF=()=>FIX.concat((D.pfires||[]).map(([x,y])=>[x,y,.75]),fires.map(([x,y])=>[x,y,1]));
+const allF=()=>FIX.concat((D.pfires||[]).map(([x,y])=>[x,y,.75]),(D.ufires||[]).map(([x,y])=>[x,y,1]),fires.map(([x,y])=>[x,y,1]));
 const nearFix=(x,y)=>FIX.some(([a,b,sc])=>Math.hypot(a-x,b-y)<(sc>2?90:30))||Math.hypot(2800-x,2620-y)<30;
 function loadF(){try{let v=JSON.parse(localStorage.getItem('esc-fires-3')||'null');if(!Array.isArray(v)){const o=JSON.parse(localStorage.getItem('esc-fires-2')||'null');v=Array.isArray(o)?o.map(([x,y])=>[x+2150,y+1800]):DEF.slice();}fires=v;}catch(e){fires=DEF.slice();}fires=fires.filter(([x,y])=>!nearFix(x,y));}
 function saveF(){try{localStorage.setItem('esc-fires-3',JSON.stringify(fires));}catch(e){}}
