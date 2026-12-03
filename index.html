@@ -55,7 +55,7 @@ input[type=range]{flex:1;accent-color:#e2661f;height:30px}
 #ex{left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(440px,calc(100vw - 16px));padding:14px 16px;z-index:25;display:none}
 #ex.on{display:block}#ex b.t{display:block;color:var(--ember);font-size:15px;margin-bottom:8px}
 #ex .x{position:absolute;right:8px;top:8px;height:30px;min-width:30px;padding:0;border-radius:50%}
-#ex .g{display:grid;gap:6px;margin:6px 0 10px}#ex .g.c2{grid-template-columns:1fr 1fr}#ex .g.c4{grid-template-columns:1fr 1fr}
+#ex .g{display:grid;gap:6px;margin:6px 0 10px}#ex .g.c2{grid-template-columns:1fr 1fr}#ex .g.c3{grid-template-columns:1fr 1fr 1fr}#ex .g.c4{grid-template-columns:1fr 1fr}
 #ex .g button{height:auto;min-height:40px;padding:6px 8px;line-height:1.25;white-space:normal}
 #ex .g button small{display:block;font:400 11px Inter,sans-serif;opacity:.75}
 #ex label{display:flex;gap:8px;align-items:center;font-size:13px;margin:2px 0 8px}
@@ -70,7 +70,7 @@ input[type=range]{flex:1;accent-color:#e2661f;height:30px}
 <button id="bP" class="p" aria-label="Exportar imagen JPG">📷</button>
 <div id="sh"></div>
 <div id="ex" class="p" role="dialog" aria-label="Exportar imagen"><button class="x" id="exx" aria-label="Cerrar">✕</button><b class="t">Exportar imagen JPG</b>
-<div class="g c2" id="exm"><button data-m="v" class="on">Vista actual</button><button data-m="f">Pueblo completo</button></div>
+<div class="g c3" id="exm"><button data-m="v" class="on">Vista actual</button><button data-m="f">Pueblo completo</button><button data-m="h">Historia Insta 9:16</button></div>
 <div class="g c4" id="exs"></div>
 <label><input type="checkbox" id="exc" checked> Incluir título y créditos</label>
 <div class="st" id="est">Elige un tamaño para generar la imagen.</div>
@@ -372,11 +372,11 @@ cv.addEventListener('click',e=>{if(!mark&&on.L&&dn&&Math.hypot(e.clientX-dn[0],e
 addEventListener('resize',()=>{size();clamp();});
 
 // ---------- exportar JPG de alta calidad
-const SIZES=[['Estándar',2400],['Alta',4800],['Muy alta',7200],['Máxima',12000]];
+const SIZES=[['Estándar',2400],['Alta',4800],['Muy alta',7200],['Máxima',12000]],SIZES_H=[['Instagram 1080p',1080],['Alta',2160],['Muy alta',3240],['Máxima',4320]];
 let exM='v',exBlob=null,exName='';
 const coarse=matchMedia('(pointer:coarse)').matches,CAP=coarse?16e6:60e6,SIDE=16000;
-function exDims(wo){const a=exM==='f'?W/H:innerWidth/innerHeight;let w=wo,h=w/a;const k=Math.min(1,Math.sqrt(CAP/(w*h)),SIDE/w,SIDE/h);return[Math.round(w*k),Math.round(h*k)];}
-function exList(){const g=$('exs');g.innerHTML='';let pv='';for(const [n,wo] of SIZES){const [w,h]=exDims(wo);if(w+'x'+h===pv)continue;pv=w+'x'+h;const b=document.createElement('button');b.innerHTML=n+'<small>'+w+' × '+h+' px</small>';b.onclick=()=>exRun(w,h);g.appendChild(b);}}
+function exDims(wo){const a=exM==='f'?W/H:exM==='h'?9/16:innerWidth/innerHeight;let w=wo,h=w/a;const k=Math.min(1,Math.sqrt(CAP/(w*h)),SIDE/w,SIDE/h);return[Math.round(w*k),Math.round(h*k)];}
+function exList(){const g=$('exs');g.innerHTML='';let pv='';for(const [n,wo] of (exM==='h'?SIZES_H:SIZES)){const [w,h]=exDims(wo);if(w+'x'+h===pv)continue;pv=w+'x'+h;const b=document.createElement('button');b.innerHTML=n+'<small>'+w+' × '+h+' px</small>';b.onclick=()=>exRun(w,h);g.appendChild(b);}}
 $('bP').onclick=()=>{$('card').classList.remove('on');$('ex').classList.add('on');$('ego').style.display='none';$('est').textContent='Elige un tamaño para generar la imagen.';exList();};
 $('exx').onclick=()=>{$('ex').classList.remove('on');exBlob=null;};
 $('exm').onclick=e=>{const b=e.target.closest('button');if(!b)return;exM=b.dataset.m;[...$('exm').children].forEach(x=>x.classList.toggle('on',x===b));exList();};
@@ -388,23 +388,24 @@ async function exRun(w,h){
   try{
     let vw=innerWidth,vh=innerHeight;
     if(exM==='f'){vw=1400;vh=Math.round(1400*H/W);s=vw/W;tx=0;ty=0;}
+    else if(exM==='h'){const cx=(innerWidth/2-tx)/s,cy=(innerHeight/2-ty)/s;vw=Math.min(innerWidth,innerHeight*9/16);vh=vw*16/9;tx=vw/2-cx*s;ty=vh/2-cy*s;}
     c=document.createElement('canvas');c.width=w;c.height=h;ctx=c.getContext('2d');if(!ctx)throw 0;
     DPR=w/vw;EX={w:vw,h:vh};const t=performance.now()/1000;
     for(let i=0;i<80;i++){scene(t);const p=[...TC.values()].filter(im=>!im.complete).length;st.textContent='Cargando detalle del mapa… '+(i?'':'')+(p?p+' piezas pendientes':'');if(!p&&fogT.naturalWidth&&i>0)break;await sleep(250);}
     st.textContent='Dibujando…';await sleep(30);scene(t);
     if($('exc').checked){
-      const u=DPR,tw=Math.min(150,vw*.3)*u,ti=$('hd').querySelector('img');
-      if(ti.naturalWidth){ctx.setTransform(1,0,0,1,0,0);ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=6*u;ctx.drawImage(ti,14*u,12*u,tw,tw*ti.naturalHeight/ti.naturalWidth);ctx.shadowBlur=0;}
+      const u=DPR,st2=exM==='h',oy=st2?vh*.12*u:0,tw=Math.min(150,vw*(st2?.42:.3))*u,ti=$('hd').querySelector('img');
+      if(ti.naturalWidth){ctx.setTransform(1,0,0,1,0,0);ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=6*u;ctx.drawImage(ti,14*u,12*u+oy,tw,tw*ti.naturalHeight/ti.naturalWidth);ctx.shadowBlur=0;}
       let sub='Jarandilla de la Vera · 7 de diciembre';if(on.R&&prog>0&&prog<1)sub+=' · '+$('tmv').textContent;
       ctx.font='400 '+11.5*u+'px Inter,system-ui,sans-serif';ctx.textBaseline='top';ctx.textAlign='left';ctx.fillStyle='rgba(246,233,214,.92)';ctx.shadowColor='#000';ctx.shadowBlur=4*u;
-      const ty2=12*u+(ti.naturalWidth?tw*ti.naturalHeight/ti.naturalWidth:0)+2*u;ctx.fillText(sub,15*u,ty2);
+      const ty2=12*u+oy+(ti.naturalWidth?tw*ti.naturalHeight/ti.naturalWidth:0)+2*u;ctx.fillText(sub,15*u,ty2);
       ctx.font='400 '+9.5*u+'px Inter,system-ui,sans-serif';ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillStyle='rgba(246,233,214,.75)';
-      ctx.fillText('© Alejandro Loaisa · Datos: © colaboradores de OpenStreetMap · Relieve: © IGN (PNOA)',w-12*u,h-10*u);ctx.shadowBlur=0;ctx.textAlign='start';
+      ctx.fillText('© Alejandro Loaisa · Datos: © colaboradores de OpenStreetMap · Relieve: © IGN (PNOA)',w-12*u,h-10*u-(st2?vh*.1*u:0));ctx.shadowBlur=0;ctx.textAlign='start';
     }
     st.textContent='Comprimiendo JPG…';await sleep(30);
     exBlob=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));
     if(!exBlob)throw 0;
-    exName='escobazos-jarandilla-'+(exM==='f'?'completo':'vista')+'-'+w+'x'+h+'.jpg';
+    exName='escobazos-jarandilla-'+(exM==='f'?'completo':exM==='h'?'historia':'vista')+'-'+w+'x'+h+'.jpg';
     st.textContent='Listo: '+w+' × '+h+' px · '+(exBlob.size/1048576).toFixed(1)+' MB';
     if(coarse){$('ego').style.display='block';}else exSave();
   }catch(e){st.textContent='No se pudo generar esa imagen (memoria insuficiente). Prueba un tamaño menor.';}
