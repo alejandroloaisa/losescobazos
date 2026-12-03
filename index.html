@@ -269,8 +269,9 @@ function startAudio(){AC=new (window.AudioContext||window.webkitAudioContext)();
   const g=AC.createGain();g.gain.value=.22;src.connect(lp).connect(g).connect(MG);src.start();
   for(let k=0;k<3;k++){const c=()=>{if(!sOn)return setTimeout(c,500);const o=AC.createBufferSource(),n=AC.sampleRate*.03|0,bb=AC.createBuffer(1,n,AC.sampleRate),dd=bb.getChannelData(0);for(let i=0;i<n;i++)dd[i]=(Math.random()*2-1)*Math.exp(-i/(n/6));o.buffer=bb;const gg=AC.createGain();gg.gain.value=.08+Math.random()*.12;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;o.connect(hp).connect(gg).connect(MG);o.start();setTimeout(c,80+Math.random()*700);};c();}
 }
-const MUS=new Audio('musica.mp3');MUS.loop=true;MUS.preload='none';MUS.volume=.85;
-$('bS').onclick=()=>{try{if(!AC)startAudio();sOn=!sOn;if(sOn)MUS.play().catch(()=>{});else MUS.pause();if(AC.state==='suspended')AC.resume();MG.gain.setTargetAtTime(sOn?.55:0,AC.currentTime,.3);$('bS').textContent=sOn?'🔊':'🔇';$('bS').classList.toggle('on',sOn);}catch(e){toast('Este navegador no permite sonido');}};
+const MUS=new Audio('musica.mp3?v=2');MUS.loop=true;MUS.preload='auto';MUS.setAttribute('playsinline','');window.__mus=MUS;
+$('bS').onclick=()=>{sOn=!sOn;$('bS').textContent=sOn?'🔊':'🔇';$('bS').classList.toggle('on',sOn);
+  if(sOn){const p=MUS.play();if(p&&p.catch)p.catch(()=>{sOn=false;$('bS').textContent='🔇';$('bS').classList.remove('on');toast('No se pudo reproducir. Revisa que el móvil no esté en silencio.');});}else MUS.pause();};
 const DEF=[];
 let FIX=[[2874,2570,1.6],[2868,2612,1.0],[2857,2556,.9],[3578,2684,4.2],[2465,2055,1.4],[2484,2351,1.4],[3830,2485,1.4]];   // plaza del Ayuntamiento (3), Sopetrán, plazoleta de San Agustín
 const allF=()=>FIX.concat((D.pfires||[]).map(([x,y])=>[x,y,.75]),(D.ufires||[]).map(([x,y])=>[x,y,1]),fires.map(([x,y])=>[x,y,1]));
