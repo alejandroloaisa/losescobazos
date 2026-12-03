@@ -41,7 +41,7 @@ input[type=range]{flex:1;accent-color:#e2661f;height:30px}
 #mk{display:none;gap:8px;padding:8px 10px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:13px;max-width:calc(100vw - 16px)}
 #mk.on{display:flex}#mk button{height:36px;font-size:13px}
 #toast{left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 14px;font-size:13px;display:none;z-index:9}
-#cr{position:fixed;right:6px;bottom:2px;font-size:9.5px;opacity:.55;color:var(--ink);text-shadow:0 1px 2px #000;pointer-events:none;z-index:4;max-width:60vw;text-align:right}
+#cr{position:fixed;right:8px;top:max(8px,env(safe-area-inset-top));font-size:9.5px;opacity:.55;color:var(--ink);text-shadow:0 1px 2px #000;pointer-events:none;z-index:4;max-width:min(260px,45vw);text-align:right;line-height:1.3}
 #ld{position:fixed;inset:0;display:grid;place-items:center;font:600 16px Inter,sans-serif;color:var(--ember)}
 @media (max-width:560px){.row{gap:4px;padding:5px}.row button{padding:0 8px;font-size:12px;height:40px}}
 </style>
@@ -60,6 +60,7 @@ input[type=range]{flex:1;accent-color:#e2661f;height:30px}
     <button id="bN" class="on">Niebla</button>
     <button id="bL" class="on">Lugares</button>
     <button id="bM" aria-label="Marcar hogueras" hidden>🔥</button>
+    <button id="bS" aria-label="Sonido">🔇</button>
     <button id="bZ" aria-label="Ver todo">⤢</button>
   </div>
 </div>
@@ -71,7 +72,7 @@ let D=null,W=0,H=0,s=1,tx=0,ty=0,fires=[],mark=false,prog=0,playing=false,fogA=.
 const fm=new Image(),wimg=new Image(),TC=new Map();let LV=[],TS=512;let WK=null,people=[];
 const on={R:true,F:true,L:true};
 const DPR=Math.min(devicePixelRatio||1,2);
-const MIN=()=>Math.min(innerWidth/W,innerHeight/H)*0.98,MAX=4;
+const MIN=()=>Math.min(innerWidth/W,innerHeight/H)*0.98,MAX=2.5;
 function size(){cv.width=Math.round(innerWidth*DPR);cv.height=Math.round(innerHeight*DPR);}
 function fit(){s=Math.max(MIN(),Math.max(innerWidth/W,innerHeight/H)*.85);tx=(innerWidth-W*s)/2;ty=(innerHeight-H*s)/2;}
 function clamp(){const m=120;tx=Math.min(m,Math.max(innerWidth-W*s-m,tx));ty=Math.min(m+40,Math.max(innerHeight-H*s-m-80,ty));}
@@ -79,7 +80,7 @@ function zoom(f,cx,cy){const n=Math.max(MIN(),Math.min(MAX,s*f));tx=cx-(cx-tx)*n
 const toast=m=>{const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200);};
 
 // ---------- niebla
-const fogT=new Image();fogT.src='fogtex.png';const FT=512;
+let fogP=null;const fogT=new Image();fogT.src='fogtex.png';const FT=512;
 (function(){return;const g=fogT.getContext('2d'),id=g.createImageData(256,256);
  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const oct=[[6,.55],[12,.3],[24,.15]],grids=oct.map(([n])=>Array.from({length:n*n},rnd));
@@ -230,8 +231,9 @@ function frame(ms){
   if(fogA>0&&fm.naturalWidth){
     const fw=fogC.width,fh=fogC.height;fg.globalCompositeOperation='source-over';fg.clearRect(0,0,fw,fh);
     if(!fogT.naturalWidth){requestAnimationFrame(frame);return;}const ox=(t*3)%FT,oy=(t*1)%FT;
-    for(let a=-1;a<=fw/FT+1;a++)for(let b=-1;b<=fh/FT+1;b++)fg.drawImage(fogT,a*FT-ox,b*FT-oy);
-    fg.globalAlpha=.5;const ox2=(t*5)%FT,oy2=(t*1.7+200)%FT;for(let a=-1;a<=fw/FT+1;a++)for(let b=-1;b<=fh/FT+1;b++)fg.drawImage(fogT,a*FT-ox2,b*FT-oy2,FT,FT);fg.globalAlpha=1;
+    if(!fogP)fogP=fg.createPattern(fogT,'repeat');fg.fillStyle=fogP;
+    fg.save();fg.translate(-ox,-oy);fg.fillRect(ox,oy,fw,fh);fg.restore();
+    fg.globalAlpha=.5;const ox2=(t*5)%FT,oy2=(t*1.7+200)%FT;fg.save();fg.translate(-ox2,-oy2);fg.fillRect(ox2,oy2,fw,fh);fg.restore();fg.globalAlpha=1;
     fg.globalCompositeOperation='destination-in';fg.drawImage(fm,0,0,fw,fh);
     ctx.globalAlpha=Math.min(1,fogA*1.25);ctx.imageSmoothingEnabled=true;ctx.drawImage(fogC,0,0,W,H);ctx.globalAlpha=1;
   }
@@ -258,6 +260,21 @@ $('bR').onclick=()=>{on.R=!on.R;$('bR').classList.toggle('on',on.R);$('pp').clas
 $('bL').onclick=()=>{on.L=!on.L;$('bL').classList.toggle('on',on.L);};
 $('bF').onclick=()=>{on.F=!on.F;$('bF').classList.toggle('on',on.F);};
 $('bZ').onclick=fit;
+let AC=null,MG=null,sOn=false,beatT=null;
+function startAudio(){AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.0;MG.connect(AC.destination);
+  // crepitar del fuego: ruido filtrado + chasquidos
+  const N=AC.sampleRate*4,buf=AC.createBuffer(1,N,AC.sampleRate),d=buf.getChannelData(0);let b=0;
+  for(let i=0;i<N;i++){b=.97*b+.03*(Math.random()*2-1);d[i]=b*3+(Math.random()<.0009?(Math.random()*2-1)*.9:0)*Math.exp(-(i%400)/60);}
+  const src=AC.createBufferSource();src.buffer=buf;src.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;
+  const g=AC.createGain();g.gain.value=.5;src.connect(lp).connect(g).connect(MG);src.start();
+  for(let k=0;k<3;k++){const c=()=>{if(!sOn)return setTimeout(c,500);const o=AC.createBufferSource(),n=AC.sampleRate*.03|0,bb=AC.createBuffer(1,n,AC.sampleRate),dd=bb.getChannelData(0);for(let i=0;i<n;i++)dd[i]=(Math.random()*2-1)*Math.exp(-i/(n/6));o.buffer=bb;const gg=AC.createGain();gg.gain.value=.25+Math.random()*.35;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;o.connect(hp).connect(gg).connect(MG);o.start();setTimeout(c,80+Math.random()*700);};c();}
+  // tambor: golpe grave, ritmo de procesión
+  const hit=(tm,acc)=>{const o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.setValueAtTime(acc?95:80,tm);o.frequency.exponentialRampToValueAtTime(42,tm+.25);
+    gg.gain.setValueAtTime(0,tm);gg.gain.linearRampToValueAtTime(acc?.9:.55,tm+.008);gg.gain.exponentialRampToValueAtTime(.001,tm+.45);o.connect(gg).connect(MG);o.start(tm);o.stop(tm+.5);
+    const n=AC.sampleRate*.06|0,bb=AC.createBuffer(1,n,AC.sampleRate),dd=bb.getChannelData(0);for(let i=0;i<n;i++)dd[i]=(Math.random()*2-1)*Math.exp(-i/(n/5));const s2=AC.createBufferSource();s2.buffer=bb;const g2=AC.createGain();g2.gain.value=acc?.18:.1;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=220;s2.connect(bp).connect(g2).connect(MG);s2.start(tm);};
+  let next=AC.currentTime+.3;const pat=[1,0,0,1,0,1,0,0];let i=0;
+  beatT=setInterval(()=>{while(next<AC.currentTime+.6){if(pat[i%8])hit(next,i%8===0);next+=.36;i++;}},150);}
+$('bS').onclick=()=>{try{if(!AC)startAudio();sOn=!sOn;if(AC.state==='suspended')AC.resume();MG.gain.setTargetAtTime(sOn?.55:0,AC.currentTime,.3);$('bS').textContent=sOn?'🔊':'🔇';$('bS').classList.toggle('on',sOn);}catch(e){toast('Este navegador no permite sonido');}};
 const DEF=[];
 let FIX=[[2874,2570,1.6],[2868,2612,1.0],[2857,2556,.9],[3578,2684,4.2],[2465,2055,1.4],[2484,2351,1.4],[3830,2485,1.4]];   // plaza del Ayuntamiento (3), Sopetrán, plazoleta de San Agustín
 const allF=()=>FIX.concat((D.pfires||[]).map(([x,y])=>[x,y,.75]),(D.ufires||[]).map(([x,y])=>[x,y,1]),fires.map(([x,y])=>[x,y,1]));
