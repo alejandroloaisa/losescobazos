@@ -266,15 +266,11 @@ function startAudio(){AC=new (window.AudioContext||window.webkitAudioContext)();
   const N=AC.sampleRate*4,buf=AC.createBuffer(1,N,AC.sampleRate),d=buf.getChannelData(0);let b=0;
   for(let i=0;i<N;i++){b=.97*b+.03*(Math.random()*2-1);d[i]=b*3+(Math.random()<.0009?(Math.random()*2-1)*.9:0)*Math.exp(-(i%400)/60);}
   const src=AC.createBufferSource();src.buffer=buf;src.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;
-  const g=AC.createGain();g.gain.value=.5;src.connect(lp).connect(g).connect(MG);src.start();
-  for(let k=0;k<3;k++){const c=()=>{if(!sOn)return setTimeout(c,500);const o=AC.createBufferSource(),n=AC.sampleRate*.03|0,bb=AC.createBuffer(1,n,AC.sampleRate),dd=bb.getChannelData(0);for(let i=0;i<n;i++)dd[i]=(Math.random()*2-1)*Math.exp(-i/(n/6));o.buffer=bb;const gg=AC.createGain();gg.gain.value=.25+Math.random()*.35;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;o.connect(hp).connect(gg).connect(MG);o.start();setTimeout(c,80+Math.random()*700);};c();}
-  // tambor: golpe grave, ritmo de procesión
-  const hit=(tm,acc)=>{const o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.setValueAtTime(acc?95:80,tm);o.frequency.exponentialRampToValueAtTime(42,tm+.25);
-    gg.gain.setValueAtTime(0,tm);gg.gain.linearRampToValueAtTime(acc?.9:.55,tm+.008);gg.gain.exponentialRampToValueAtTime(.001,tm+.45);o.connect(gg).connect(MG);o.start(tm);o.stop(tm+.5);
-    const n=AC.sampleRate*.06|0,bb=AC.createBuffer(1,n,AC.sampleRate),dd=bb.getChannelData(0);for(let i=0;i<n;i++)dd[i]=(Math.random()*2-1)*Math.exp(-i/(n/5));const s2=AC.createBufferSource();s2.buffer=bb;const g2=AC.createGain();g2.gain.value=acc?.18:.1;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=220;s2.connect(bp).connect(g2).connect(MG);s2.start(tm);};
-  let next=AC.currentTime+.3;const pat=[1,0,0,1,0,1,0,0];let i=0;
-  beatT=setInterval(()=>{while(next<AC.currentTime+.6){if(pat[i%8])hit(next,i%8===0);next+=.36;i++;}},150);}
-$('bS').onclick=()=>{try{if(!AC)startAudio();sOn=!sOn;if(AC.state==='suspended')AC.resume();MG.gain.setTargetAtTime(sOn?.55:0,AC.currentTime,.3);$('bS').textContent=sOn?'🔊':'🔇';$('bS').classList.toggle('on',sOn);}catch(e){toast('Este navegador no permite sonido');}};
+  const g=AC.createGain();g.gain.value=.22;src.connect(lp).connect(g).connect(MG);src.start();
+  for(let k=0;k<3;k++){const c=()=>{if(!sOn)return setTimeout(c,500);const o=AC.createBufferSource(),n=AC.sampleRate*.03|0,bb=AC.createBuffer(1,n,AC.sampleRate),dd=bb.getChannelData(0);for(let i=0;i<n;i++)dd[i]=(Math.random()*2-1)*Math.exp(-i/(n/6));o.buffer=bb;const gg=AC.createGain();gg.gain.value=.08+Math.random()*.12;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;o.connect(hp).connect(gg).connect(MG);o.start();setTimeout(c,80+Math.random()*700);};c();}
+}
+const MUS=new Audio('musica.mp3');MUS.loop=true;MUS.preload='none';MUS.volume=.85;
+$('bS').onclick=()=>{try{if(!AC)startAudio();sOn=!sOn;if(sOn)MUS.play().catch(()=>{});else MUS.pause();if(AC.state==='suspended')AC.resume();MG.gain.setTargetAtTime(sOn?.55:0,AC.currentTime,.3);$('bS').textContent=sOn?'🔊':'🔇';$('bS').classList.toggle('on',sOn);}catch(e){toast('Este navegador no permite sonido');}};
 const DEF=[];
 let FIX=[[2874,2570,1.6],[2868,2612,1.0],[2857,2556,.9],[3578,2684,4.2],[2465,2055,1.4],[2484,2351,1.4],[3830,2485,1.4]];   // plaza del Ayuntamiento (3), Sopetrán, plazoleta de San Agustín
 const allF=()=>FIX.concat((D.pfires||[]).map(([x,y])=>[x,y,.75]),(D.ufires||[]).map(([x,y])=>[x,y,1]),fires.map(([x,y])=>[x,y,1]));
