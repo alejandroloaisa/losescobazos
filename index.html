@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Los Escobazos · Jarandilla de la Vera</title>
+<meta name="description" content="Mapa nocturno de Los Escobazos en Jarandilla de la Vera: hogueras, procesión y lugares de la fiesta, noche del 7 de diciembre.">
+<meta property="og:title" content="Los Escobazos · Jarandilla de la Vera"><meta property="og:description" content="Mapa nocturno interactivo de la fiesta: hogueras, procesión y lugares.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: noche de fiesta, cálida y ritual
+   IDEA: el pueblo desde lo alto la noche del 7, con hogueras y la comitiva de escobas ardiendo
+   PICTURE: el mapa isométrico nocturno a pantalla completa, animado
+   COLOUR and TYPE: azul noche #0b1020, fuego #ff8a2a, brasa #ffcf7a; Cinzel y Inter
+   LAYOUT: mapa a sangre, cartela arriba, controles abajo */
+:root{color-scheme:dark;--bg:#0b1020;--ink:#f6e9d6;--fire:#ff8a2a;--ember:#ffcf7a;--panel:rgba(14,12,20,.8)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+.p{position:fixed;background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#hd{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));pointer-events:none;z-index:5}
+#hd h1{margin:0;line-height:0}#hd h1 img{width:min(150px,38vw);height:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.9)) drop-shadow(0 0 8px rgba(255,138,42,.5))}
+#hd p{margin:2px 0 0;font-size:11.5px;opacity:.85;text-shadow:0 1px 3px #000,0 0 6px #000}
+#dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 16px)}
+#dock .p{position:static}
+.row{display:flex;gap:6px;padding:6px;align-items:center}
+button{border:0;border-radius:10px;height:42px;min-width:42px;padding:0 13px;background:rgba(255,255,255,.1);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button.on{background:#c2551a;color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.sl{display:none;gap:10px;padding:8px 12px;align-items:center;width:min(520px,calc(100vw - 16px))}
+.sl.on{display:flex}
+.sl label{font-size:13px;opacity:.85;white-space:nowrap}
+.sl b{font:600 15px Inter,sans-serif;color:var(--ember);min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;accent-color:#e2661f;height:30px}
+#play{width:42px;padding:0;font-size:16px}
+#mk{display:none;gap:8px;padding:8px 10px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:13px;max-width:calc(100vw - 16px)}
+#mk.on{display:flex}#mk button{height:36px;font-size:13px}
+#toast{left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 14px;font-size:13px;display:none;z-index:9}
+#cr{position:fixed;right:6px;bottom:2px;font-size:9.5px;opacity:.55;color:var(--ink);text-shadow:0 1px 2px #000;pointer-events:none;z-index:4;max-width:60vw;text-align:right}
+#ld{position:fixed;inset:0;display:grid;place-items:center;font:600 16px Inter,sans-serif;color:var(--ember)}
+@media (max-width:560px){.row{gap:4px;padding:5px}.row button{padding:0 8px;font-size:12px;height:40px}}
+</style>
+<canvas id="cv"></canvas>
+<div id="ld">Encendiendo las hogueras…</div>
+<div id="hd"><h1><img src="titulo.png" alt="Los Escobazos"></h1><p>Jarandilla de la Vera · 7 de diciembre</p></div>
+<div id="toast" class="p"></div>
+<div id="cr">© Alejandro Loaisa · Datos: © colaboradores de OpenStreetMap · Relieve: © Instituto Geográfico Nacional (PNOA)</div>
+<div id="dock">
+  <div id="mk" class="p"><span>Toca el mapa para poner una hoguera · toca una para quitarla</span><button id="bC">Copiar puntos</button><button id="bX">Quitar todas</button></div>
+  <div id="np" class="p sl"><label for="fog">Niebla</label><input id="fog" type="range" min="0" max="100" value="45"><b id="fogv">45 %</b></div>
+  <div id="pp" class="p sl on"><button id="play" aria-label="Reproducir">▶</button><input id="tm" type="range" min="0" max="1000" value="0" aria-label="Hora de la procesión"><b id="tmv">21:00</b></div>
+  <div class="p row">
+    <button id="bR" class="on">Procesión</button>
+    <button id="bF" class="on">Hogueras</button>
+    <button id="bN" class="on">Niebla</button>
+    <button id="bL" class="on">Lugares</button>
+    <button id="bM" aria-label="Marcar hogueras" hidden>🔥</button>
+    <button id="bZ" aria-label="Ver todo">⤢</button>
+  </div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let D=null,W=0,H=0,s=1,tx=0,ty=0,fires=[],mark=false,prog=0,playing=false,fogA=.45;
+const fm=new Image(),wimg=new Image(),TC=new Map();let LV=[],TS=512;let WK=null,people=[];
+const on={R:true,F:true,L:true};
+const DPR=Math.min(devicePixelRatio||1,2);
+const MIN=()=>Math.min(innerWidth/W,innerHeight/H)*0.98,MAX=8;
+function size(){cv.width=Math.round(innerWidth*DPR);cv.height=Math.round(innerHeight*DPR);}
+function fit(){s=Math.max(MIN(),Math.max(innerWidth/W,innerHeight/H)*.85);tx=(innerWidth-W*s)/2;ty=(innerHeight-H*s)/2;}
+function clamp(){const m=120;tx=Math.min(m,Math.max(innerWidth-W*s-m,tx));ty=Math.min(m+40,Math.max(innerHeight-H*s-m-80,ty));}
+function zoom(f,cx,cy){const n=Math.max(MIN(),Math.min(MAX,s*f));tx=cx-(cx-tx)*n/s;ty=cy-(cy-ty)*n/s;s=n;clamp();}
+const toast=m=>{const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200);};
+
+// ---------- niebla
+const fogT=new Image();fogT.src='fogtex.png';const FT=512;
+(function(){return;const g=fogT.getContext('2d'),id=g.createImageData(256,256);
+ let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const oct=[[6,.55],[12,.3],[24,.15]],grids=oct.map(([n])=>Array.from({length:n*n},rnd));
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){let v=0;
+  oct.forEach(([n,w],k)=>{const G=grids[k],fx=x/256*n,fy=y/256*n,x0=Math.floor(fx),y0=Math.floor(fy),ax=fx-x0,ay=fy-y0,sx=ax*ax*(3-2*ax),sy=ay*ay*(3-2*ay);
+   const a=G[(y0%n)*n+x0%n],b=G[(y0%n)*n+(x0+1)%n],c=G[((y0+1)%n)*n+x0%n],d=G[((y0+1)%n)*n+(x0+1)%n];
+   v+=w*((a*(1-sx)+b*sx)*(1-sy)+(c*(1-sx)+d*sx)*sy);});
+  const al=Math.max(0,Math.min(1,(v-.36)*2.1));const i=(y*256+x)*4;id.data[i]=196;id.data[i+1]=200;id.data[i+2]=212;id.data[i+3]=al*255;}
+ g.putImageData(id,0,0);})();
+const fogC=document.createElement('canvas'),fg=fogC.getContext('2d');
+
+// ---------- recorrido
+let R=[],RL=0,OCC=[];
+const occAt=d=>OCC[Math.max(0,Math.min(RL-1,Math.round(d)))]||0;
+function pix(x,yb,k,h,c,oc){const k0=Math.max(k,oc);if(k0>=k+h)return;ctx.fillStyle=c;ctx.fillRect(x,yb-(k+h)+1,1,k+h-k0);}
+function at(d){d=Math.max(0,Math.min(RL-1,d));const i=Math.floor(d),f=d-i,a=R[i],b=R[Math.min(i+1,RL-1)];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];}
+const crowd=Array.from({length:70},(_,i)=>({d:i*1.1+Math.random()*1.5,o:(Math.random()-.5)*5,ph:Math.random()*6.28,sp:6+Math.random()*6}));
+
+// ---------- teselas
+function tile(n,lv,cx,cy){const k=n+lv+'/'+cx+'_'+cy;let im=TC.get(k);if(!im){im=new Image();im.src=`t/${n}/${lv}/${cx}_${cy}.webp`;TC.set(k,im);}return im.complete&&im.naturalWidth?im:null;}
+function drawLayer(c,n,lv,x0,y0,x1,y1,dx,dy){const f=2**lv,ts=TS*f,[w,h]=LV[lv];
+  for(let cy=Math.max(0,Math.floor(y0/ts));cy<=Math.min(Math.ceil(h/TS)-1,Math.floor(y1/ts));cy++)
+    for(let cx=Math.max(0,Math.floor(x0/ts));cx<=Math.min(Math.ceil(w/TS)-1,Math.floor(x1/ts));cx++){
+      const im=tile(n,lv,cx,cy);if(!im&&lv<LV.length-1){const p=tile(n,lv+1,cx>>1,cy>>1);if(p){const sx=(cx&1)*TS/2,sy=(cy&1)*TS/2;c.drawImage(p,sx,sy,TS/2,TS/2,cx*ts-dx,cy*ts-dy,ts,ts);}continue;}
+      if(im)c.drawImage(im,cx*ts-dx,cy*ts-dy,im.naturalWidth*f,im.naturalHeight*f);}}
+// ---------- suelo transitable y gente
+let W2=0,H2=0;function buildWalk(){W2=wimg.naturalWidth;H2=wimg.naturalHeight;const c=document.createElement('canvas');c.width=W2;c.height=H2;const g=c.getContext('2d');g.drawImage(wimg,0,0);WK=g.getImageData(0,0,W2,H2).data;}
+const isW=(x,y)=>{x=(x/2)|0;y=(y/2)|0;return x>=0&&y>=0&&x<W2&&y<H2&&WK&&WK[(y*W2+x)*4]>128;};
+function snapW(x,y){if(isW(x,y))return[x,y];for(let r=1;r<14;r++)for(let a=0;a<16;a++){const px=x+Math.cos(a/16*6.283)*r,py=y+Math.sin(a/16*6.283)*r;if(isW(px,py))return[Math.round(px),Math.round(py)];}return[x,y];}
+const PAL=['#5a4038','#3d4560','#6b5040','#4a3550','#705a48','#38463e','#7a4a3a','#555060'];
+let seed2=7;const rnd2=()=>(seed2=(seed2*16807)%2147483647)/2147483647;
+function crowdAt(cx,cy,rx,ry,n,F){let k=0,tries=0;while(k<n&&tries<n*40){tries++;const a=rnd2()*6.283,r=Math.sqrt(rnd2());const x=Math.round(cx+Math.cos(a)*r*rx),y=Math.round(cy+Math.sin(a)*r*ry);
+  if(!isW(x,y)||!isW(x,y-2))continue;if(F.some(([fx,fy,sc])=>Math.hypot(fx-x,(fy-y)*1.4)<(sc>2?8*sc:9*sc)))continue;
+  people.push({x,y,c:PAL[(rnd2()*PAL.length)|0],t:rnd2()<.12,ph:rnd2()*6.28});k++;}}
+function buildPeople(){if(D.people){people=D.people.map(([x,y,c,t])=>({x,y,c:PAL[c],t:!!t,ph:(x*7+y*13)%6.28}));const F=fires.map(([x,y])=>[x,y,1]);for(const [x,y] of F)crowdAt(x,y,26,18,24,allF());people.sort((a,b)=>a.y-b.y);return;}people=[];FIX=FIX.map(([x,y,s])=>[...snapW(x,y),s]);const F=allF();
+  crowdAt(2878,2578,62,44,230,F);                 // plaza: epicentro
+  for(const [x,y,sc] of F){if(Math.hypot(x-2878,y-2578)<70)continue;if(sc>2)crowdAt(x,y+6,85,58,190,F);else crowdAt(x,y,26*sc,18*sc,Math.round(24*sc*sc),F);}
+  people.sort((a,b)=>a.y-b.y);}
+function drawPeople(t){for(const p of people){const lit=p.y;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y-2,1,2);ctx.fillStyle='#d79a68';ctx.fillRect(p.x,p.y-3,1,1);
+  if(p.t){const fl=Math.sin(t*8+p.ph);ctx.fillStyle='#4a2a18';ctx.fillRect(p.x+1,p.y-5,1,3);ctx.fillStyle=fl>.2?'#ffe08a':'#ff7a1a';ctx.fillRect(p.x+1,p.y-7,1,2);}}}
+function banner(x,y,t,oc){x=Math.round(x);y=Math.round(y);const b=Math.round(Math.sin(t*3)*.6);
+  const R=(dx,k,w,h,c)=>{for(let i=0;i<w;i++)pix(x+dx+i,y,k,h,c,oc);};
+  R(0,b,1,19,'#3a2414');R(-4,17+b,9,1,'#3a2414');R(0,19+b,1,1,'#d8c070');
+  R(-4,9+b,9,8,'#b8cfee');R(-4,9+b,1,8,'#8fb0dc');R(4,9+b,1,8,'#8fb0dc');
+  R(-1,11+b,3,4,'#6a5a48');R(0,12+b,1,3,'#2e3f7a');
+  for(let i=-4;i<=4;i++)R(i,8+b+(i&1),1,1,'#e0b84a');
+  R(-1,0,1,2,'#3d4560');R(-1,2,1,1,'#d79a68');}
+// ---------- luz de fuego (revela la versión iluminada)
+const off=document.createElement('canvas'),oc=off.getContext('2d');off.width=off.height=640;
+function relight(x,y,R0,a){
+  const S=Math.min(640,Math.ceil(R0*2+20)),h=S/2;
+  oc.globalCompositeOperation='source-over';oc.clearRect(0,0,S,S);
+  drawLayer(oc,'f',0,x-h,y-h,x+h,y+h,x-h,y-h);
+  oc.globalCompositeOperation='destination-in';
+  const g=oc.createRadialGradient(h,h+3,0,h,h+3,R0);
+  g.addColorStop(0,`rgba(0,0,0,${Math.min(1,.95*a)})`);g.addColorStop(.25,`rgba(0,0,0,${Math.min(1,.7*a)})`);g.addColorStop(.6,`rgba(0,0,0,${.22*a})`);g.addColorStop(1,'rgba(0,0,0,0)');
+  oc.fillStyle=g;oc.fillRect(0,0,S,S);ctx.drawImage(off,0,0,S,S,x-h,y-h,S,S);
+}
+function glow(x,y,r,a){ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,160,60,${a})`);g.addColorStop(.4,`rgba(255,100,25,${a*.35})`);g.addColorStop(1,'rgba(255,80,10,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,r,r*.7,0,0,6.283);ctx.fill();ctx.globalCompositeOperation='source-over';}
+function bigFire(x,y,t,k,sc){
+  const wq=Math.round(3.6*sc),ry=.42;
+  // resplandor suave en el suelo
+  ctx.globalCompositeOperation='lighter';let g=ctx.createRadialGradient(x,y,0,x,y,wq*2.4);g.addColorStop(0,'rgba(255,150,50,.35)');g.addColorStop(1,'rgba(255,90,20,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,wq*2.4,wq*2.4*ry,0,0,6.283);ctx.fill();ctx.globalCompositeOperation='source-over';
+  // brasas sueltas alrededor
+  for(let n=0;n<34;n++){const a=n*2.399,r=wq*.9+(n%5)*1.4;ctx.fillStyle=(n+((t*5)|0))%3?'#ff6a14':'#ffc04a';ctx.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r*ry),1,1);}
+  // montón de leña bajo y ancho
+  const Hp=Math.round(wq*.55);
+  for(let q=-wq;q<=wq;q++){const u=q/wq,h=Math.round(Hp*Math.sqrt(Math.max(0,1-u*u))),bot=Math.round(y+Math.sqrt(Math.max(0,1-u*u))*wq*ry*.6);
+    for(let yy=bot-h;yy<=bot;yy++){const hsh=Math.abs(Math.sin(q*12.99+yy*78.23)*43758.5)%1,v=hsh<.28?0:hsh<.5?2:hsh<.72?3:1,f=Math.sin(t*6+q+yy)*.5+.5;ctx.fillStyle=v==0?'#2a1208':v==1?(f>.5?'#ffd25a':'#ff8a1f'):v==2?'#5a2410':'#e2601a';ctx.fillRect(x+q,yy,1,1);}}
+  // masa de fuego sobre la leña
+  for(let q=-wq;q<=wq;q++){const u=q/wq,hm=Math.round(wq*1.1*Math.max(0,1-u*u)*(.85+.15*Math.sin(t*6+q*.7))),b0=Math.round(y-Hp*.3*Math.sqrt(Math.max(0,1-u*u)));
+    for(let h=0;h<hm;h++){const v=h/hm,e=Math.abs(u);ctx.fillStyle=e>.8?'#d9430f':v<.45&&e<.5?'#ffe7a0':v<.7&&e<.7?'#ffc04a':'#ff8a1f';ctx.fillRect(x+q,b0-h,1,1);}}
+  // lenguas de fuego
+  const N=11;
+  for(let tg=0;tg<N;tg++){const u0=(tg/(N-1))*2-1,base=x+u0*wq*.8,ph=tg*1.93+k,
+      hf=wq*(1.2+2.3*(1-Math.abs(u0))*(1-Math.abs(u0)))*(.62+.38*(.5+.5*Math.sin(t*2.7+ph))*(.6+.4*Math.sin(t*5.1+ph*1.7))),
+      w0=wq*(.34+.22*(1-Math.abs(u0))),lean=Math.sin(t*1.3+ph)*.7+u0*.45,y0=y-Hp*.55*(1-Math.abs(u0));
+    for(let h=0;h<hf;h++){const u=h/hf,w=Math.max(.4,w0*Math.pow(Math.sin(Math.PI*(.2+.8*u)),.75)*(1+.18*Math.sin(h*.5-t*9+ph))),cx=base+lean*u*u*wq*.35+Math.sin(h*.22-t*5+ph)*1.6*u;
+      const yy=Math.round(y0-h);for(let q=Math.round(cx-w);q<=Math.round(cx+w);q++){const e=Math.abs(q-cx)/w;
+        ctx.fillStyle=u>.85?'#c9380c':e>.78||u>.68?'#f0561a':e>.5||u>.42?'#ff8f22':u<.2&&e<.35?'#fff2c4':'#ffc94a';ctx.fillRect(q,yy,1,1);}}
+    // llama que se desprende
+    const pu=(t*.9+tg*.31)%1;if(pu<.7){const py=Math.round(y0-hf-pu*wq*1.2),px=Math.round(base+lean*wq*.35+Math.sin(t*3+tg)*2),r=pu<.35?1:0;
+      ctx.fillStyle=pu<.3?'#ffb233':'#e2500f';ctx.fillRect(px-r,py-r,2*r+1,2*r+1);}}
+  glow(x,y-wq*1.6,wq*2.2,.32);
+  ctx.fillStyle='#ffd27a';for(let n=0;n<18;n++){const u=(t*.4+n/18+k*.1)%1;ctx.globalAlpha=1-u;ctx.fillRect(Math.round(x+Math.sin(n*2.3+t)*wq*1.2*u),Math.round(y-wq*3-u*wq*4),1,1);}ctx.globalAlpha=1;
+}
+function fire(x,y,t,k,sc){
+  if(sc>2){glow(x,y,45*Math.sqrt(sc),.3);bigFire(x,y,t,k,sc);return;}
+  sc=sc||1;const f=.9+.1*Math.sin(t*7.1+k)*Math.sin(t*2.9+k*2);
+  glow(x,y,55*f*Math.sqrt(sc),sc>2?.5:.38);
+  const wq=Math.round(4*sc),R1=6.5*sc;
+  if(sc>2){ctx.fillStyle='#2a1810';for(let q=-wq-2;q<=wq+2;q++){const hh=Math.round((1-Math.abs(q)/(wq+3))*sc*2.2);ctx.fillRect(x+q,y-hh+1,1,hh);}}
+  ctx.fillStyle='#ff7a18';const ne=Math.round(14*sc);for(let n=0;n<ne;n++){const a=n/ne*6.283;ctx.fillRect(Math.round(x+Math.cos(a)*R1),Math.round(y+Math.sin(a)*R1*.66),2,1);}
+  const cols=['#d9430f','#ff8a1f','#ffc94a','#fff2c0'];
+  for(let q=-wq;q<=wq;q++){const u=q/wq,h=Math.max(0,10*sc*(1-u*u*.85))*(.72+.28*Math.sin(t*(9-sc)+q*1.3+k)+.12*Math.sin(t*21+q*2.1));
+    for(let j=0;j<4;j++){if(Math.abs(u)>1-j*.22)continue;const hh=Math.round(h*(1-j*.2));if(hh<=0)continue;ctx.fillStyle=cols[j];ctx.fillRect(x+q,y-hh+1,1,hh);}}
+  if(sc>2){ctx.fillStyle='#ff9a2a';for(let n=0;n<8;n++){const ph=(t*1.7+n*.37)%1,qx=Math.round(Math.sin(n*1.9+t*2)*wq*.6),hh=10*sc*(1+ph*.4);ctx.globalAlpha=1-ph;ctx.fillRect(x+qx,Math.round(y-hh),1,2);}ctx.globalAlpha=1;}
+  glow(x,y-2*sc,(sc>2?4:7)*sc,.9);
+  ctx.fillStyle='#ffd27a';for(let n=0;n<6*sc;n++){const u=(t*.45+n/(6*sc)+k*.1)%1;ctx.globalAlpha=1-u;ctx.fillRect(Math.round(x+Math.sin(n*2.3+t)*5*sc*u),Math.round(y-10*sc-u*26*sc),1,1);}ctx.globalAlpha=1;
+}
+function procession(t){
+  const head=prog*(RL-1);
+  // recorrido pendiente: marcas tenues
+  ctx.fillStyle='rgba(255,220,170,.4)';
+  for(let d=Math.ceil(head/5)*5+8;d<RL;d+=5){if(occAt(d)>0)continue;const [x,y]=at(d);ctx.fillRect(Math.round(x),Math.round(y),1,1);}
+  // recorrido hecho: rastro de brasas
+  ctx.globalCompositeOperation='lighter';
+  for(let d=0;d<head-70;d+=2.5){if(occAt(d)>0)continue;const [x,y]=at(d),k=(Math.sin(d*12.9898)*43758.5453)%1,age=(head-d)/RL;
+    ctx.fillStyle=`rgba(255,${(110+60*Math.abs(k))|0},40,${Math.max(.08,.45-age*.6)*(.6+.4*Math.abs(Math.sin(t*2+d)))})`;ctx.fillRect(Math.round(x+k*2),Math.round(y),1,1);}
+  ctx.globalCompositeOperation='source-over';
+  if(prog<=0||prog>=1)return;
+  // la comitiva ilumina las calles por donde pasa
+  for(let d=head;d>head-70;d-=24){const [x,y]=at(d);relight(x,y,occAt(d)>6?115:85,occAt(d)>6?1.15:.85);}
+  for(let d=head;d>head-70;d-=12){const [x,y]=at(d);glow(x,y-6,occAt(d)>6?44:34,occAt(d)>6?.34:.28);}
+  // gente con escobas ardiendo (los edificios de delante la tapan)
+  for(const c of crowd){const d=head-c.d;if(d<0)continue;const p=at(d),q=at(d+2),nx=-(q[1]-p[1]),ny=q[0]-p[0],nl=Math.hypot(nx,ny)||1;
+    const x=Math.round(p[0]+nx/nl*c.o),y=Math.round(p[1]+ny/nl*c.o*.7),oc=occAt(d);
+    pix(x,y,0,2,PAL[(c.ph*10|0)%PAL.length],oc);pix(x,y,2,1,'#d79a68',oc);pix(x+1,y,3,3,'#4a2a18',oc);
+    const fl=Math.sin(t*c.sp+c.ph);pix(x+1,y,6+(fl>.5?1:0),2,fl>.3?'#fff0b0':fl>-.4?'#ffb23a':'#ff6a14',oc);
+    if(oc<6){ctx.fillStyle='rgba(255,140,40,.55)';ctx.fillRect(x,y-8,3,2);}}
+  
+  // humo
+  for(let n=0;n<14;n++){const u=(t*.15+n/14)%1,[x,y]=at(head-n*5);ctx.fillStyle=`rgba(150,140,140,${(1-u)*.07})`;ctx.beginPath();ctx.arc(x+Math.sin(n+t)*4,y-10-u*30,3+u*7,0,6.283);ctx.fill();}
+}
+function frame(ms){
+  const t=ms/1000;
+  if(playing){prog+=1/(90*60);if(prog>=1){prog=1;playing=false;$('play').textContent='▶';}syncT();}
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0b1020';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(s*DPR,0,0,s*DPR,tx*DPR,ty*DPR);
+  ctx.imageSmoothingEnabled=s*DPR<1;{const lv=s*DPR>=.75?0:s*DPR>=.375?1:2,x0=-tx/s,y0=-ty/s;drawLayer(ctx,'n',lv,x0,y0,x0+innerWidth/s,y0+innerHeight/s,0,0);if(TC.size>260)for(const [k,im] of TC){if(TC.size<=200)break;TC.delete(k);}}
+  if(on.F){allF().forEach(([x,y,sc],k)=>relight(x,y,(sc>2?230:sc>1.5?175:150*sc)*(.95+.05*Math.sin(t*5.3+k)),sc>2?.65:sc>1.5?.85:.75));}
+  if(on.R)procession(t);
+  if(on.R&&prog>0&&prog<1){const [bx,by]=at(prog*(RL-1)+3);banner(bx,by,t,0);}
+  if(on.F)drawPeople(t);
+  if(fogA>0&&fm.naturalWidth){
+    const fw=fogC.width,fh=fogC.height;fg.globalCompositeOperation='source-over';fg.clearRect(0,0,fw,fh);
+    if(!fogT.naturalWidth){requestAnimationFrame(frame);return;}const ox=(t*3)%FT,oy=(t*1)%FT;
+    for(let a=-1;a<=fw/FT+1;a++)for(let b=-1;b<=fh/FT+1;b++)fg.drawImage(fogT,a*FT-ox,b*FT-oy);
+    fg.globalAlpha=.5;const ox2=(t*5)%FT,oy2=(t*1.7+200)%FT;for(let a=-1;a<=fw/FT+1;a++)for(let b=-1;b<=fh/FT+1;b++)fg.drawImage(fogT,a*FT-ox2,b*FT-oy2,FT,FT);fg.globalAlpha=1;
+    fg.globalCompositeOperation='destination-in';fg.drawImage(fm,0,0,fw,fh);
+    ctx.globalAlpha=Math.min(1,fogA*1.25);ctx.imageSmoothingEnabled=true;ctx.drawImage(fogC,0,0,W,H);ctx.globalAlpha=1;
+  }
+  if(on.F)allF().forEach(([x,y,sc],k)=>fire(x,y,t,k,sc));
+  if(on.L&&D.labels)labels();
+  requestAnimationFrame(frame);
+}
+function labels(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.font='600 12px Inter,system-ui,sans-serif';ctx.textBaseline='middle';const used=[];
+  for(const [n,x,y,k] of D.labels){const sx=tx+x*s,sy=ty+y*s;if(sx<-100||sy<-40||sx>innerWidth+100||sy>innerHeight+40)continue;
+    const w=ctx.measureText(n).width+16,ly=sy-(k==='f'?28:22),bx=[sx-w/2-3,ly-13,sx+w/2+3,ly+13];
+    if(used.some(u=>bx[0]<u[2]&&bx[2]>u[0]&&bx[1]<u[3]&&bx[3]>u[1]))continue;used.push(bx);
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(sx-.5,ly+10,1.5,sy-ly-10);
+    ctx.fillStyle=k==='f'?'rgba(150,50,12,.92)':'rgba(16,14,22,.86)';ctx.beginPath();ctx.roundRect(sx-w/2,ly-10,w,20,10);ctx.fill();
+    ctx.fillStyle=k==='f'?'#ffe0a8':'#f6e9d6';ctx.textAlign='center';ctx.fillText(n,sx,ly+.5);
+    ctx.fillStyle=k==='f'?'#ffb347':'#f6e9d6';ctx.beginPath();ctx.arc(sx,sy,2.5,0,6.283);ctx.fill();}
+  ctx.textAlign='start';}
+// ---------- controles
+function syncT(){$('tm').value=Math.round(prog*1000);const m=Math.round(prog*180),h=21+Math.floor(m/60);$('tmv').textContent=h+':'+String(m%60).padStart(2,'0');}
+$('tm').oninput=e=>{prog=e.target.value/1000;playing=false;$('play').textContent='▶';syncT();};
+$('play').onclick=()=>{if(prog>=1)prog=0;playing=!playing;$('play').textContent=playing?'❚❚':'▶';};
+$('fog').oninput=e=>{fogA=e.target.value/100;$('fogv').textContent=e.target.value+' %';$('bN').classList.toggle('on',fogA>0);};
+$('bN').onclick=()=>$('np').classList.toggle('on');
+$('bR').onclick=()=>{on.R=!on.R;$('bR').classList.toggle('on',on.R);$('pp').classList.toggle('on',on.R);};
+$('bL').onclick=()=>{on.L=!on.L;$('bL').classList.toggle('on',on.L);};
+$('bF').onclick=()=>{on.F=!on.F;$('bF').classList.toggle('on',on.F);};
+$('bZ').onclick=fit;
+const DEF=[];
+let FIX=[[2874,2570,1.6],[2868,2612,1.0],[2857,2556,.9],[3578,2684,4.2],[2465,2055,1.4],[2484,2351,1.4],[3830,2485,1.4]];   // plaza del Ayuntamiento (3), Sopetrán, plazoleta de San Agustín
+const allF=()=>FIX.concat((D.pfires||[]).map(([x,y])=>[x,y,.75]),fires.map(([x,y])=>[x,y,1]));
+const nearFix=(x,y)=>FIX.some(([a,b,sc])=>Math.hypot(a-x,b-y)<(sc>2?90:30))||Math.hypot(2800-x,2620-y)<30;
+function loadF(){try{let v=JSON.parse(localStorage.getItem('esc-fires-3')||'null');if(!Array.isArray(v)){const o=JSON.parse(localStorage.getItem('esc-fires-2')||'null');v=Array.isArray(o)?o.map(([x,y])=>[x+2150,y+1800]):DEF.slice();}fires=v;}catch(e){fires=DEF.slice();}fires=fires.filter(([x,y])=>!nearFix(x,y));}
+function saveF(){try{localStorage.setItem('esc-fires-3',JSON.stringify(fires));}catch(e){}}
+$('bM').onclick=()=>{mark=!mark;$('bM').classList.toggle('on',mark);$('mk').classList.toggle('on',mark);cv.style.cursor=mark?'crosshair':'grab';if(mark&&!on.F){on.F=true;$('bF').classList.add('on');}};
+$('bX').onclick=()=>{fires=[];saveF();toast('Hogueras quitadas');};
+$('bC').onclick=async()=>{const t='Hogueras Escobazos (píxeles de la imagen 7600×6919):\n'+fires.map(([x,y],i)=>`${i+1}. x ${Math.round(2600+(D.cx+x)/4)}, y ${Math.round(4829.96+(D.cy+y)/4)}`).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Copiado. Pégalo en el chat con Claude.');}catch(e){toast('No se pudo copiar');}};
+// ---------- gestos
+const P=new Map();let ld=0,lastTap=0,dn=null;
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY);},{passive:false});
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);dn=[e.clientX,e.clientY];const n=Date.now();if(P.size===1&&n-lastTap<300&&!mark)zoom(2,e.clientX,e.clientY);lastTap=n;});
+cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const p=P.get(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);
+  if(P.size===1){tx+=e.clientX-p[0];ty+=e.clientY-p[1];clamp();}
+  else if(P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(ld)zoom(d/ld,(a[0]+b[0])/2,(a[1]+b[1])/2);ld=d;}});
+const up=e=>{P.delete(e.pointerId);ld=0;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('click',e=>{if(!mark||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;
+  const x=(e.clientX-tx)/s,y=(e.clientY-ty)/s;if(x<0||y<0||x>W||y>H)return;
+  const k=fires.findIndex(([a,b])=>Math.hypot(a-x,b-y)<Math.max(10,14/s));
+  if(nearFix(x,y)){toast('Esta hoguera es fija');return;}if(k>=0){fires.splice(k,1);toast('Hoguera quitada');}else{fires.push([Math.round(x),Math.round(y)]);toast('Hoguera '+fires.length+' añadida');}saveF();});
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+addEventListener('resize',()=>{size();clamp();});
+// ---------- carga
+const ldImg=(im,src)=>new Promise(r=>{im.onload=r;im.onerror=r;im.src=src;});
+Promise.all([fetch('data.json').then(r=>r.json()),ldImg(fm,'fogmask_s.png'),ldImg(wimg,'walk_s.png')]).then(([d])=>{
+  D=d;W=d.w;H=d.h;LV=d.levels;TS=d.T;R=d.route;RL=R.length;OCC=d.occ||[];fogC.width=1200;fogC.height=Math.round(1200*H/W);
+  buildWalk();loadF();buildPeople();size();fit();syncT();$('ld').remove();requestAnimationFrame(frame);
+}).catch(()=>{$('ld').textContent='No se pudo cargar el mapa.';});
+}
+</script>
+</body>
+</html>
