@@ -410,7 +410,10 @@ async function exRun(w,h){
   }catch(e){st.textContent='No se pudo generar esa imagen (memoria insuficiente). Prueba un tamaño menor.';}
   finally{if(c){c.width=c.height=0;}({s,tx,ty,ctx,DPR,EX,LB}=sv);BUSY=false;$('sh').classList.remove('on');}
 }
-async function exSave(){if(!exBlob)return;const f=new File([exBlob],exName,{type:'image/jpeg'});
+async function exSave(){if(!exBlob)return;
+  try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:exName,data:exBlob});return;}}}
+  catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='host_unavailable'){toast('Este dispositivo no puede guardar desde aquí. Abre la web en el navegador.');return;}}
+  const f=new File([exBlob],exName,{type:'image/jpeg'});
   try{if(coarse&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Los Escobazos'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
   const a=document.createElement('a');a.href=URL.createObjectURL(exBlob);a.download=exName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);}
 $('ego').onclick=exSave;
